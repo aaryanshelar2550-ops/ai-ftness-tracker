@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Fitness Tracker</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* ---------- GLOBAL ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: #0f172a;
+  color: white;
+  transition: 0.3s;
+}
+
+.dark {
+  background: #111;
+}
+
+.container {
+  display: none;
+  padding: 20px;
+}
+
+.active {
+  display: block;
+}
+
+/* ---------- AUTH ---------- */
+.auth {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: url('https://images.unsplash.com/photo-1554284126-aa88f22d8b74') center/cover;
+}
+
+.auth-box {
+  background: rgba(0,0,0,0.7);
+  padding: 30px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+}
+
+.auth input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+.btn {
+  padding: 10px;
+  background: #22c55e;
+  border: none;
+  color: white;
+  cursor: pointer;
+  width: 100%;
+}
+
+.google {
+  background: #db4437;
+}
+
+/* ---------- FORM ---------- */
+.form-container {
+  max-width: 400px;
+  margin: auto;
+}
+
+.form-container input, select {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+/* ---------- DASHBOARD ---------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+  gap: 20px;
+}
+
+.card {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.dark .card {
+  background: #222;
+}
+
+input {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+}
+
+h2 {
+  margin-bottom: 10px;
+}
+
+button {
+  margin-top: 10px;
+}
+
+/* ---------- HEADER ---------- */
+.header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+/* ---------- MOBILE ---------- */
+@media(max-width:600px){
+  .dashboard{
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ---------- AUTH PAGE ---------- -->
+<div class="auth active" id="authPage">
+  <div class="auth-box">
+    <h2>Fitness Login</h2>
+    <input type="text" placeholder="Mobile Number">
+    <button class="btn" onclick="goToForm()">Login with OTP</button>
+    <br><br>
+    <button class="btn google">Login with Google</button>
+  </div>
+</div>
+
+<!-- ---------- USER FORM ---------- -->
+<div class="container" id="formPage">
+  <div class="form-container">
+    <h2>User Details</h2>
+    <input id="name" placeholder="Full Name">
+    <input id="age" type="number" placeholder="Age">
+    <input id="city" placeholder="City">
+    <select id="gender">
+      <option>Male</option>
+      <option>Female</option>
+      <option>Other</option>
+    </select>
+    <button class="btn" onclick="saveUser()">Submit</button>
+  </div>
+</div>
+
+<!-- ---------- DASHBOARD ---------- -->
+<div class="container" id="dashboardPage">
+
+  <div class="header">
+    <h2>Dashboard</h2>
+    <button onclick="toggleDark()">🌙</button>
+  </div>
+
+  <div class="dashboard">
+
+    <!-- FITNESS -->
+    <div class="card">
+      <h3>Daily Fitness</h3>
+      <input id="steps" placeholder="Steps">
+      <input id="run" placeholder="Running Minutes">
+      <input id="calories" placeholder="Calories Burned">
+    </div>
+
+    <!-- WORKOUT -->
+    <div class="card">
+      <h3>Workout</h3>
+      <input id="workout" placeholder="Type">
+      <input id="duration" placeholder="Duration">
+    </div>
+
+    <!-- DIET -->
+    <div class="card">
+      <h3>Diet</h3>
+      <input id="calIntake" placeholder="Calories Intake">
+      <input id="carbs" placeholder="Carbs">
+      <input id="protein" placeholder="Protein">
+      <input id="fat" placeholder="Fat">
+    </div>
+
+    <!-- WATER -->
+    <div class="card">
+      <h3>Water Intake</h3>
+      <input id="weight" placeholder="Weight (kg)">
+      <button onclick="calcWater()">Calculate</button>
+      <p id="waterResult"></p>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="card">
+      <h3>Profile</h3>
+      <p id="profile"></p>
+    </div>
+
+    <!-- MOTIVATION -->
+    <div class="card">
+      <h3>Motivation</h3>
+      <p id="quote"></p>
+    </div>
+
+    <!-- CHART -->
+    <div class="card">
+      <h3>Progress Chart</h3>
+      <canvas id="chart"></canvas>
+    </div>
+
+  </div>
+
+  <button class="btn" onclick="saveData()">Save Progress</button>
+
+</div>
+
+<script>
+
+/* ---------- NAVIGATION ---------- */
+function goToForm(){
+  document.getElementById("authPage").classList.remove("active");
+  document.getElementById("formPage").classList.add("active");
+}
+
+function goToDashboard(){
+  document.getElementById("formPage").classList.remove("active");
+  document.getElementById("dashboardPage").classList.add("active");
+}
+
+/* ---------- USER ---------- */
+function saveUser(){
+  const user = {
+    name: name.value,
+    age: age.value,
+    city: city.value,
+    gender: gender.value
+  };
+  localStorage.setItem("user", JSON.stringify(user));
+  goToDashboard();
+  loadProfile();
+}
+
+/* ---------- PROFILE ---------- */
+function loadProfile(){
+  const user = JSON.parse(localStorage.getItem("user"));
+  if(user){
+    profile.innerText = `${user.name}, ${user.age}, ${user.city}`;
+  }
+}
+
+/* ---------- WATER ---------- */
+function calcWater(){
+  let w = weight.value;
+  let result = w * 0.033;
+  waterResult.innerText = "Drink " + result.toFixed(2) + " Liters/day";
+}
+
+/* ---------- SAVE DATA ---------- */
+function saveData(){
+  const data = {
+    steps: steps.value,
+    run: run.value,
+    calories: calories.value
+  };
+  localStorage.setItem("fitness", JSON.stringify(data));
+  alert("Saved!");
+  loadChart();
+}
+
+/* ---------- CHART ---------- */
+function loadChart(){
+  const data = JSON.parse(localStorage.getItem("fitness")) || {};
+
+  new Chart(document.getElementById("chart"), {
+    type: 'bar',
+    data: {
+      labels: ["Steps","Run","Calories"],
+      datasets: [{
+        label: "Progress",
+        data: [data.steps || 0, data.run || 0, data.calories || 0]
+      }]
+    }
+  });
+}
+
+/* ---------- DARK MODE ---------- */
+function toggleDark(){
+  document.body.classList.toggle("dark");
+}
+
+/* ---------- QUOTES ---------- */
+const quotes = [
+  "Push yourself!",
+  "No pain, no gain!",
+  "Stay strong!",
+  "You can do it!"
+];
+
+quote.innerText = quotes[Math.floor(Math.random()*quotes.length)];
+
+/* ---------- INIT ---------- */
+window.onload = () => {
+  if(localStorage.getItem("user")){
+    goToDashboard();
+    loadProfile();
+    loadChart();
+  }
+};
+
+</script>
+
+</body>
+</html>
